@@ -4,6 +4,7 @@ PYTHON := python3
 
 DATA := data/a.in
 ALGO := graham
+ALGORITHMS := graham jarvis
 
 .PHONY: generate generate-no-draw build run animate help
 
@@ -15,14 +16,9 @@ generate-no-draw:
 
 build:
 	mkdir -p output/bin
-	$(CXX) $(CXXFLAGS) algorithms/graham/graham.cpp -o output/bin/graham
-	$(CXX) $(CXXFLAGS) algorithms/jarvis/jarvis.cpp -o output/bin/jarvis
+	$(MAKE) $(addprefix output/bin/,$(ALGORITHMS))
 
-output/bin/graham: algorithms/graham/graham.cpp include/json.hpp
-	mkdir -p output/bin
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-output/bin/jarvis: algorithms/jarvis/jarvis.cpp include/json.hpp
+output/bin/%: algorithms/%/%.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 

@@ -1,47 +1,18 @@
 #include<bits/stdc++.h>
-#include <filesystem>
-#include "../../include/json.hpp"
+#include "../../include/convex_hull.hpp"
 
 using namespace std;
+using convex_hull::EPSILON;
+using convex_hull::Point;
+using convex_hull::Step;
+using convex_hull::cross;
+using convex_hull::distance;
+using convex_hull::point;
 
 const double INF = 2137213769;
-const double epislon = 0.000000000000001;
-
-struct point{double x, y;};
-
-struct Step {
-    vector<point> current_edges;
-    vector<point> hull_edges;  
-};
-
-using json = nlohmann::json;
-
-void to_json(json& j, const point& p) {
-    j = json{{"x", p.x}, {"y", p.y}};
-}
-
-void to_json(json& j, const Step& s) {
-    j = json{
-        {"current_edges", s.current_edges},
-        {"hull_edges", s.hull_edges}
-    };
-}
+const double epislon = EPSILON;
 
 point p0;
-
-double cross(const point &a, const point &b, const point &c){
-    return (b.x - a.x)*(c.y - a.y) - (b.y - a.y)*(c.x - a.x);
-}
-
-double d(const point &a, const point &b){
-    return (a.x - b.x)*(a.x - b.x) + (a.y - b.y)*(a.y - b.y);
-}
-
-bool operator<(const point &a, const point &b){
-    double res = cross(p0, a, b);
-    if(abs(res) > epislon) return res < 0;
-    return d(a, p0) < d(b, p0);
-}
 
 point bottom(point a, point b){
     if(a.y < b.y) return a;
@@ -56,7 +27,11 @@ vector<point> hull(vector<point> &A){
     point p = {INF, INF};
     for(auto it:A) p = bottom(p, it);
     p0 = p;
-    sort(A.begin(), A.end());
+    sort(A.begin(), A.end(), [](const point &a, const point &b){
+        double res = cross(p0, a, b);
+        if(abs(res) > epislon) return res < 0;
+        return distance(a, p0) < distance(b, p0);
+    });
 
     vector<point> P;
     for(int i=0; i<n; i++){
@@ -69,17 +44,9 @@ vector<point> hull(vector<point> &A){
         if(P.size()>1) steps.push_back({{P[P.size()-2], P[P.size()-1]}, P});
     }
 
-    vector<point> closed_hull = P;
-    if(!closed_hull.empty()) closed_hull.push_back(closed_hull.front());
-    steps.push_back({{}, closed_hull});
+    steps.push_back({{}, convex_hull::closed_hull(P)});
 
-    json j = steps;
-    std::filesystem::create_directories("output/traces");
-    std::ofstream file("output/traces/graham.json");
-    if (file.is_open()) {
-        file << j.dump(4);
-        file.close();
-    } else {
+    if (!convex_hull::write_trace("graham", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }
 
@@ -90,10 +57,7 @@ int main(){
     ios_base::sync_with_stdio(false);
     cin.tie(NULL);
 
-    int n;
-    cin >> n;
-    vector<point> A(n);
-    for(int i=0; i<n; i++) cin >> A[i].x >> A[i].y;
+    vector<point> A = convex_hull::read_points(cin);
 
     vector<point> P = hull(A);
     cout << P.size() << "\n";

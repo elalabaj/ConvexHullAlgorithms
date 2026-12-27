@@ -37,3 +37,7 @@ make animate ALGO=jarvis DATA=data/a.in
 ```
 
 Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/traces/`.
+
+## Shared code
+
+Common point, step, geometry, input, and trace functions are in `include/convex_hull.hpp`.

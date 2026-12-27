@@ -1,37 +1,15 @@
 #include <bits/stdc++.h>
-#include "../../include/json.hpp"
+#include "../../include/convex_hull.hpp"
 
 using namespace std;
+using convex_hull::EPSILON;
+using convex_hull::Point;
+using convex_hull::Step;
+using convex_hull::cross;
+using convex_hull::distance;
+using convex_hull::point;
 
-const double epsilon = 0.000000000000001;
-
-struct point { double x, y; };
-
-struct Step {
-    vector<point> current_edges;
-    vector<point> hull_edges;  
-};
-
-using json = nlohmann::json;
-
-void to_json(json& j, const point& p) {
-    j = json{{"x", p.x}, {"y", p.y}};
-}
-
-void to_json(json& j, const Step& s) {
-    j = json{
-        {"current_edges", s.current_edges},
-        {"hull_edges", s.hull_edges}
-    };
-}
-
-double cross(const point &a, const point &b, const point &c){
-    return (b.x - a.x)*(c.y - a.y) - (b.y - a.y)*(c.x - a.x);
-}
-
-double d(const point &a, const point &b){
-    return (a.x - b.x)*(a.x - b.x) + (a.y - b.y)*(a.y - b.y);
-}
+const double epsilon = EPSILON;
 
 vector<point> hull(const vector<point> &A){
     vector<Step> steps;
@@ -54,7 +32,7 @@ vector<point> hull(const vector<point> &A){
             double c = cross(A[p], A[q], A[r]);
             if(c < -epsilon) {
                 q = r;
-            } else if(abs(c) < epsilon && d(A[p], A[q]) < d(A[p], A[r])) {
+            } else if(abs(c) < epsilon && distance(A[p], A[q]) < distance(A[p], A[r])) {
                 q = r;
             }
         }
@@ -66,17 +44,9 @@ vector<point> hull(const vector<point> &A){
         p = q;
     } while(p != start);
 
-    vector<point> closed_hull = P;
-    if(!closed_hull.empty()) closed_hull.push_back(closed_hull.front());
-    steps.push_back({{}, closed_hull});
+    steps.push_back({{}, convex_hull::closed_hull(P)});
 
-    json j = steps;
-    std::ofstream file("output/traces/jarvis.json");
-    if (file.is_open()) {
-        file << j.dump(4); 
-        file.close();
-        // std::cout << "Zapisano kroki do steps.json!" << std::endl;
-    } else {
+    if (!convex_hull::write_trace("jarvis", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }
 
@@ -87,10 +57,8 @@ int main(){
     ios_base::sync_with_stdio(false);
     cin.tie(NULL);
 
-    int n;
-    if (!(cin >> n)) return 0;
-    vector<point> A(n);
-    for(int i = 0; i < n; i++) cin >> A[i].x >> A[i].y;
+    vector<point> A = convex_hull::read_points(cin);
+    if (A.empty() && cin.fail()) return 0;
 
     vector<point> P = hull(A);
     cout << P.size() << "\n";
