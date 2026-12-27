@@ -27,6 +27,8 @@ Datasets are written to `data/a.in`, `data/b.in`, `data/c.in`, and `data/d.in`.
 make build
 make run ALGO=graham DATA=data/a.in
 make run ALGO=jarvis DATA=data/a.in
+make run ALGO=monotone-chain DATA=data/a.in
+make run ALGO=quick-hull DATA=data/a.in
 ```
 
 ## Create an animation
@@ -34,6 +36,7 @@ make run ALGO=jarvis DATA=data/a.in
 ```bash
 make animate ALGO=graham DATA=data/a.in
 make animate ALGO=jarvis DATA=data/a.in
+make animate ALGO=monotone-chain DATA=data/a.in
 ```
 
 Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/traces/`.

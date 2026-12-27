@@ -16,6 +16,10 @@ struct Point {
     double y;
 };
 
+bool operator==(const Point& a, const Point& b) {
+    return a.x == b.x && a.y == b.y;
+}
+
 struct Step {
     std::vector<Point> current_edges;
     std::vector<Point> hull_edges;
