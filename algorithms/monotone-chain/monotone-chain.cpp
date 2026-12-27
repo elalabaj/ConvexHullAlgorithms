@@ -20,17 +20,29 @@ std::vector<point> hull(std::vector<point> &points) {
 
     std::vector<point> upper, lower;
     for (const auto &p : points) {
-        while (upper.size() >= 2 && cross(upper[upper.size() - 2], upper.back(), p) <= EPSILON) {
-            upper.pop_back();
+        while (upper.size() >= 2) {
+            steps.push_back({{upper[upper.size() - 2], upper.back(), p}, upper});
+            if (cross(upper[upper.size() - 2], upper.back(), p) <= EPSILON) {
+                upper.pop_back();
+            } else {
+                break;
+            }
         }
         upper.push_back(p);
+        steps.push_back({{upper[upper.size() - 2], upper.back()}, upper});
     }
     for (auto it = points.rbegin(); it != points.rend(); ++it) {
         const auto &p = *it;
-        while (lower.size() >= 2 && cross(lower[lower.size() - 2], lower.back(), p) <= EPSILON) {
-            lower.pop_back();
+        while (lower.size() >= 2) {
+            steps.push_back({{lower[lower.size() - 2], lower.back(), p}, lower});
+            if (cross(lower[lower.size() - 2], lower.back(), p) <= EPSILON) {
+                lower.pop_back();
+            } else {
+                break;
+            }
         }
         lower.push_back(p);
+        steps.push_back({{lower[lower.size() - 2], lower.back()}, lower});
     }
 
     upper.pop_back();
@@ -38,6 +50,12 @@ std::vector<point> hull(std::vector<point> &points) {
     std::vector<point> hull;
     hull.insert(hull.end(), upper.begin(), upper.end());
     hull.insert(hull.end(), lower.begin(), lower.end());
+
+    steps.push_back({{}, convex_hull::closed_hull(hull)});
+    if (!convex_hull::write_trace("monotone-chain", steps)) {
+        std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
+    }
+
     return hull;
 }
 
