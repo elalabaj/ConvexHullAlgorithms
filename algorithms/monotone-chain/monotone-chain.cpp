@@ -19,22 +19,16 @@ std::vector<point> hull(std::vector<point> &points) {
     });
 
     std::vector<point> upper, lower;
-    for (const auto &p : points) {
-        while (upper.size() >= 2) {
-            steps.push_back({{upper[upper.size() - 2], upper.back(), p}, upper});
-            if (cross(upper[upper.size() - 2], upper.back(), p) <= EPSILON) {
-                upper.pop_back();
-            } else {
-                break;
-            }
-        }
-        upper.push_back(p);
-        steps.push_back({{upper[upper.size() - 2], upper.back()}, upper});
-    }
+    auto visible_hull = [&]() {
+        std::vector<point> visible;
+        visible.insert(visible.end(), lower.begin(), lower.end());
+        visible.insert(visible.end(), upper.begin(), upper.end());
+        return visible;
+    };
     for (auto it = points.rbegin(); it != points.rend(); ++it) {
         const auto &p = *it;
         while (lower.size() >= 2) {
-            steps.push_back({{lower[lower.size() - 2], lower.back(), p}, lower});
+            steps.push_back({{lower[lower.size() - 2], lower.back(), p}, visible_hull()});
             if (cross(lower[lower.size() - 2], lower.back(), p) <= EPSILON) {
                 lower.pop_back();
             } else {
@@ -42,7 +36,30 @@ std::vector<point> hull(std::vector<point> &points) {
             }
         }
         lower.push_back(p);
-        steps.push_back({{lower[lower.size() - 2], lower.back()}, lower});
+        if (lower.size() >= 2) {
+            steps.push_back({{lower[lower.size() - 2], lower.back()}, visible_hull()});
+        } else {
+            steps.push_back({{}, visible_hull()});
+        }
+    }
+    for (const auto &p : points) {
+        while (upper.size() >= 2) {
+            steps.push_back({{upper[upper.size() - 2], upper.back(), p}, visible_hull()});
+            if (cross(upper[upper.size() - 2], upper.back(), p) <= EPSILON) {
+                upper.pop_back();
+                if (!upper.empty()) {
+                    steps.push_back({{upper.back(), p}, visible_hull()});
+                }
+            } else {
+                break;
+            }
+        }
+        upper.push_back(p);
+        if (upper.size() >= 2) {
+            steps.push_back({{upper[upper.size() - 2], upper.back()}, visible_hull()});
+        } else {
+            steps.push_back({{}, visible_hull()});
+        }
     }
 
     upper.pop_back();
