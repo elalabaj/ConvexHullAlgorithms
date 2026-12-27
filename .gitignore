@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# C++ build artifacts
+*.o
+*.obj
+*.exe
+*.out
+
+# Compiled algorithm binaries
+output/bin/
+
+# Generated datasets and rendered output
+data/
+output/traces/
+output/gifs/
+output/images/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store

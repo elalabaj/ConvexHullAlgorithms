@@ -1,10 +1,34 @@
 import json
+import argparse
+from pathlib import Path
+
 import matplotlib.animation as animation
 import matplotlib.pyplot as plt
 import numpy as np
 
 
-def run_animation(points, steps):
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def read_points(path):
+  with path.open("r", encoding="utf-8") as f:
+    n = int(f.readline())
+    return [(float(f.readline()), float(f.readline())) for _ in range(n)]
+
+
+def read_steps(path):
+  with path.open("r", encoding="utf-8") as f:
+    steps_data = json.load(f)
+
+  formatted_steps = []
+  for step in steps_data:
+    curr = [(pt["x"], pt["y"]) for pt in step["current_edges"]]
+    hull = [(pt["x"], pt["y"]) for pt in step["hull_edges"]]
+    formatted_steps.append({"current_edges": curr, "hull_edges": hull})
+  return formatted_steps
+
+
+def run_animation(points, steps, output_path):
   fig, ax = plt.subplots(figsize=(8, 8))
 
   # Convert points to numpy array for faster handling
@@ -59,28 +83,25 @@ def run_animation(points, steps):
 
   # Save with a higher FPS (e.g., 10 or 15 instead of 2)
   print('Saving animation...')
-  ani.save('animations/bjarvis.gif', writer='pillow', fps=15)
-  print('Saved!')
+  output_path.parent.mkdir(parents=True, exist_ok=True)
+  ani.save(output_path, writer='pillow', fps=15)
+  print(f'Saved: {output_path}')
 
   plt.show()
 
 
-# Load steps
-with open('steps.json', 'r') as f:
-  steps_data = json.load(f)
+def main():
+  parser = argparse.ArgumentParser(description="Render a convex hull algorithm trace.")
+  parser.add_argument("--points", type=Path, default=PROJECT_ROOT / "data/a.in")
+  parser.add_argument("--steps", type=Path, default=PROJECT_ROOT / "output/traces/jarvis.json")
+  parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "output/gifs/jarvis.gif")
+  args = parser.parse_args()
 
-formatted_steps = []
-for step in steps_data:
-  curr = [(pt['x'], pt['y']) for pt in step['current_edges']]
-  hull = [(pt['x'], pt['y']) for pt in step['hull_edges']]
-  formatted_steps.append({'current_edges': curr, 'hull_edges': hull})
+  points = read_points(args.points if args.points.is_absolute() else PROJECT_ROOT / args.points)
+  steps = read_steps(args.steps if args.steps.is_absolute() else PROJECT_ROOT / args.steps)
+  output = args.output if args.output.is_absolute() else PROJECT_ROOT / args.output
+  run_animation(points, steps, output)
 
-# Read points
-points = []
-n = int(input())
-for i in range(n):
-  x = float(input())
-  y = float(input())
-  points.append((x, y))
 
-run_animation(points, formatted_steps)
+if __name__ == "__main__":
+  main()
