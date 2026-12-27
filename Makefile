@@ -4,6 +4,7 @@ PYTHON := python3
 
 DATA := data/a.in
 ALGO := graham
+ALGORITHMS := graham jarvis monotone-chain
 
 .PHONY: generate generate-no-draw build run animate help
 
@@ -15,14 +16,17 @@ generate-no-draw:
 
 build:
 	mkdir -p output/bin
-	$(CXX) $(CXXFLAGS) algorithms/graham/graham.cpp -o output/bin/graham
-	$(CXX) $(CXXFLAGS) algorithms/jarvis/jarvis.cpp -o output/bin/jarvis
+	$(MAKE) $(addprefix output/bin/,$(ALGORITHMS))
 
-output/bin/graham: algorithms/graham/graham.cpp include/json.hpp
+output/bin/graham: algorithms/graham/graham.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-output/bin/jarvis: algorithms/jarvis/jarvis.cpp include/json.hpp
+output/bin/jarvis: algorithms/jarvis/jarvis.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/bin/monotone-chain: algorithms/monotone-chain/monotone-chain.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 
@@ -40,6 +44,6 @@ help:
 	@echo "Targets:"
 	@echo "  make generate                 Generate point datasets and previews"
 	@echo "  make generate-no-draw         Generate point datasets only"
-	@echo "  make build                    Compile both algorithms"
+	@echo "  make build                    Compile registered algorithms"
 	@echo "  make run ALGO=graham DATA=data/a.in"
 	@echo "  make animate ALGO=jarvis DATA=data/a.in"
