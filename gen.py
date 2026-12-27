@@ -1,7 +1,10 @@
 import random
 import math
-import matplotlib.pyplot as plt
-import random
+import argparse
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 def circle(t, x0, y0, r): return((x0 + r*math.cos(t), y0 + r*math.sin(t)))
 
@@ -42,43 +45,38 @@ def square(a, axis, diag):
     return points
 
 def draw(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy):
+    import matplotlib.pyplot as plt
+
+    output_dir = PROJECT_ROOT / "output/images"
+    output_dir.mkdir(parents=True, exist_ok=True)
     plt.scatter(Ax, Ay, color='blue', marker='.', s=5, alpha=0.8)
-    plt.savefig("A.png", dpi=300, bbox_inches='tight')
+    plt.savefig(output_dir / "A.png", dpi=300, bbox_inches='tight')
     plt.clf()
     plt.scatter(Bx, By, color='blue', marker='.', s=5, alpha=0.8)
-    plt.savefig("B.png", dpi=300, bbox_inches='tight')
+    plt.savefig(output_dir / "B.png", dpi=300, bbox_inches='tight')
     plt.clf()
     plt.scatter(Cx, Cy, color='blue', marker='.', s=5, alpha=0.8)
-    plt.savefig("C.png", dpi=300, bbox_inches='tight')
+    plt.savefig(output_dir / "C.png", dpi=300, bbox_inches='tight')
     plt.clf()
     plt.scatter(Dx, Dy, color='blue', marker='.', s=5, alpha=0.8)
-    plt.savefig("D.png", dpi=300, bbox_inches='tight')
+    plt.savefig(output_dir / "D.png", dpi=300, bbox_inches='tight')
     plt.clf()
 
 def write(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy):
-    with open("data/a.in", "w", encoding="utf-8") as f: 
-        print(len(Ax), file=f)
-        for i in range(len(Ax)):
-            print(Ax[i], file=f)
-            print(Ay[i], file=f)
-
-    with open("data/b.in", "w", encoding="utf-8") as f: 
-        print(len(Bx), file=f)
-        for i in range(len(Bx)):
-            print(Bx[i], file=f)
-            print(By[i], file=f)
-
-    with open("data/c.in", "w", encoding="utf-8") as f: 
-        print(len(Cx), file=f)
-        for i in range(len(Cx)):
-            print(Cx[i], file=f)
-            print(Cy[i], file=f)
-
-    with open("data/d.in", "w", encoding="utf-8") as f: 
-        print(len(Dx), file=f)
-        for i in range(len(D)):
-            print(Dx[i], file=f)
-            print(Dy[i], file=f)
+    data_dir = PROJECT_ROOT / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    datasets = {
+        "a.in": (Ax, Ay),
+        "b.in": (Bx, By),
+        "c.in": (Cx, Cy),
+        "d.in": (Dx, Dy),
+    }
+    for filename, (xs, ys) in datasets.items():
+        with (data_dir / filename).open("w", encoding="utf-8") as f:
+            print(len(xs), file=f)
+            for x, y in zip(xs, ys):
+                print(x, file=f)
+                print(y, file=f)
 
 def a(n, xmin, xmax, ymin, ymax, Ax, Ay):
     for i in range(n):
@@ -91,18 +89,36 @@ def b(n, x0, y0, r, Bx, By):
         Bx.append(p[0])
         By.append(p[1])
         
-Ax, Ay, Bx, By, Cx, Cy, Dx, Dy = [], [], [], [], [], [], [], []
-a(100, -100, 100, -100, 100, Ax, Ay)
-b(100, 0, 0, 10, Bx, By)
-nc = 100
-for i in range(nc): 
-    p = rectangle((-10, -10), (10, -10), (10, 10), (-10, 10))
-    Cx.append(p[0])
-    Cy.append(p[1])
+def generate_random_points(count=100, seed=None, draw_images=True):
+    if seed is not None:
+        random.seed(seed)
 
-D = square(10, 25, 20)
-for d in D:
-    Dx.append(d[0])
-    Dy.append(d[1])
-draw(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy)
-write(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy)
+    Ax, Ay, Bx, By, Cx, Cy, Dx, Dy = [], [], [], [], [], [], [], []
+    a(count, -100, 100, -100, 100, Ax, Ay)
+    b(count, 0, 0, 10, Bx, By)
+    for _ in range(count):
+        p = rectangle((-10, -10), (10, -10), (10, 10), (-10, 10))
+        Cx.append(p[0])
+        Cy.append(p[1])
+
+    D = square(10, 25, 20)
+    for d in D:
+        Dx.append(d[0])
+        Dy.append(d[1])
+
+    if draw_images:
+        draw(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy)
+    write(Ax, Ay, Bx, By, Cx, Cy, Dx, Dy)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate convex hull test points.")
+    parser.add_argument("-n", "--count", type=int, default=100)
+    parser.add_argument("-s", "--seed", type=int)
+    parser.add_argument("--no-draw", action="store_true")
+    args = parser.parse_args()
+    generate_random_points(args.count, args.seed, not args.no_draw)
+
+
+if __name__ == "__main__":
+    main()

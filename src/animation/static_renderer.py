@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from pathlib import Path
 
 def draw(A, P):
     """
@@ -33,7 +34,9 @@ def draw(A, P):
     plt.ylabel('Oś Y')
     
     # Zapisanie wykresu do pliku
-    plt.savefig('djarvis.png', dpi=300, bbox_inches='tight')
+    output_path = Path(__file__).resolve().parents[2] / "output/images/jarvis.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(output_path, dpi=300, bbox_inches='tight')
     plt.close()
     # print("Wykres został zapisany jako 'Agraham.png'")
 

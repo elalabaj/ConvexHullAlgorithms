@@ -1,5 +1,6 @@
 #include<bits/stdc++.h>
-#include "json.hpp"
+#include <filesystem>
+#include "../../include/json.hpp"
 
 using namespace std;
 
@@ -59,20 +60,28 @@ vector<point> hull(vector<point> &A){
 
     vector<point> P;
     for(int i=0; i<n; i++){
-        // if(P.size() > 1) steps.push_back({{P[P.size()-1], A[i]}, P});
-        while(P.size() > 1 && cross(P[P.size()-2], P[P.size()-1], A[i]) >= -epislon) P.pop_back();
+        if(P.size()>1) steps.push_back({{P[P.size()-1], A[i]}, P});
+        while(P.size()>1 && cross(P[P.size()-2], P[P.size()-1], A[i]) >= -epislon) {
+            P.pop_back();
+            if(P.size()>0) steps.push_back({{P[P.size()-1], A[i]}, P});
+        }
         P.push_back(A[i]);
+        if(P.size()>1) steps.push_back({{P[P.size()-2], P[P.size()-1]}, P});
     }
 
-    // json j = steps;
-    // std::ofstream file("aGrahamSteps.json");
-    // if (file.is_open()) {
-    //     file << j.dump(4); 
-    //     file.close();
-    //     // std::cout << "Zapisano kroki do steps.json!" << std::endl;
-    // } else {
-    //     // std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
-    // }
+    vector<point> closed_hull = P;
+    if(!closed_hull.empty()) closed_hull.push_back(closed_hull.front());
+    steps.push_back({{}, closed_hull});
+
+    json j = steps;
+    std::filesystem::create_directories("output/traces");
+    std::ofstream file("output/traces/graham.json");
+    if (file.is_open()) {
+        file << j.dump(4);
+        file.close();
+    } else {
+        std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
+    }
 
     return P;
 }

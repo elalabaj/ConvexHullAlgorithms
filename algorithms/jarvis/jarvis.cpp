@@ -1,5 +1,5 @@
 #include <bits/stdc++.h>
-#include "json.hpp"
+#include "../../include/json.hpp"
 
 using namespace std;
 
@@ -65,9 +65,13 @@ vector<point> hull(const vector<point> &A){
         });
         p = q;
     } while(p != start);
-    
+
+    vector<point> closed_hull = P;
+    if(!closed_hull.empty()) closed_hull.push_back(closed_hull.front());
+    steps.push_back({{}, closed_hull});
+
     json j = steps;
-    std::ofstream file("steps.json");
+    std::ofstream file("output/traces/jarvis.json");
     if (file.is_open()) {
         file << j.dump(4); 
         file.close();
