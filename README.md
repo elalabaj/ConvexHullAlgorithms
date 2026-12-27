@@ -17,26 +17,81 @@ python3 -m pip install numpy matplotlib
 
 ```bash
 python3 gen.py
+python3 gen.py --count 1000
+python3 gen.py --seed 42
+python3 gen.py --count 1000 --seed 42 --no-draw
 ```
 
-Datasets are written to `data/a.in`, `data/b.in`, `data/c.in`, and `data/d.in`.
+Generator options:
+
+| Option | Description |
+| --- | --- |
+| `-n`, `--count` | Number of points in datasets A-C. Default: `100`. |
+| `-s`, `--seed` | Seed for reproducible random generation. Default: no fixed seed. |
+| `--no-draw` | Skip generating PNG previews. |
+| `-h`, `--help` | Display generator help. |
+
+Datasets are written to:
+
+- `data/a.in`: uniform random points
+- `data/b.in`: points on a circle
+- `data/c.in`: points on a rectangle boundary
+- `data/d.in`: square, axis, and diagonal points
+- `data/example.in`: small uniform example for animations
+
+## Renderer options
+
+```bash
+python3 src/animation/renderer.py \
+  --points data/example.in \
+  --steps output/traces/graham.json \
+  --output output/gifs/graham.gif
+```
+
+| Option | Description |
+| --- | --- |
+| `--points` | Input dataset file. Default: `data/a.in`. |
+| `--steps` | JSON trace file. Default: `output/traces/jarvis.json`. |
+| `--output` | Destination GIF. Default: `output/gifs/jarvis.gif`. |
 
 ## Build and run
 
 ```bash
 make build
-make run ALGO=graham DATA=data/a.in
-make run ALGO=jarvis DATA=data/a.in
+make run ALGO=graham DATA=data/example.in
+make run ALGO=jarvis DATA=data/example.in
+make run ALGO=monotone-chain DATA=data/example.in
+make run ALGO=quick-hull DATA=data/example.in
 ```
 
 ## Create an animation
 
 ```bash
-make animate ALGO=graham DATA=data/a.in
-make animate ALGO=jarvis DATA=data/a.in
+make animate ALGO=graham DATA=data/example.in
+make animate ALGO=jarvis DATA=data/example.in
+make animate ALGO=monotone-chain DATA=data/example.in
+make animate ALGO=quick-hull DATA=data/example.in
 ```
 
 Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/traces/`.
+
+## Example animations
+
+### Graham Scan
+
+![Graham Scan example](output/gifs/graham.gif)
+
+### Jarvis March
+
+![Jarvis March example](output/gifs/jarvis.gif)
+
+### Monotone Chain
+
+![Monotone Chain example](output/gifs/monotone-chain.gif)
+
+### Quick Hull
+
+![Quick Hull example](output/gifs/quick-hull.gif)
 
 ## Shared code
 
