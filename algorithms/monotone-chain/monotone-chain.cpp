@@ -28,7 +28,7 @@ std::vector<point> hull(std::vector<point> &points) {
     for (auto it = points.rbegin(); it != points.rend(); ++it) {
         const auto &p = *it;
         while (lower.size() >= 2) {
-            steps.push_back({{lower[lower.size() - 2], lower.back(), p}, visible_hull()});
+            steps.push_back(convex_hull::make_step({lower[lower.size() - 2], lower.back(), p}, visible_hull()));
             if (cross(lower[lower.size() - 2], lower.back(), p) <= EPSILON) {
                 lower.pop_back();
             } else {
@@ -37,18 +37,18 @@ std::vector<point> hull(std::vector<point> &points) {
         }
         lower.push_back(p);
         if (lower.size() >= 2) {
-            steps.push_back({{lower[lower.size() - 2], lower.back()}, visible_hull()});
+            steps.push_back(convex_hull::make_step({lower[lower.size() - 2], lower.back()}, visible_hull()));
         } else {
-            steps.push_back({{}, visible_hull()});
+            steps.push_back(convex_hull::make_step({}, visible_hull()));
         }
     }
     for (const auto &p : points) {
         while (upper.size() >= 2) {
-            steps.push_back({{upper[upper.size() - 2], upper.back(), p}, visible_hull()});
+            steps.push_back(convex_hull::make_step({upper[upper.size() - 2], upper.back(), p}, visible_hull()));
             if (cross(upper[upper.size() - 2], upper.back(), p) <= EPSILON) {
                 upper.pop_back();
                 if (!upper.empty()) {
-                    steps.push_back({{upper.back(), p}, visible_hull()});
+                    steps.push_back(convex_hull::make_step({upper.back(), p}, visible_hull()));
                 }
             } else {
                 break;
@@ -56,9 +56,9 @@ std::vector<point> hull(std::vector<point> &points) {
         }
         upper.push_back(p);
         if (upper.size() >= 2) {
-            steps.push_back({{upper[upper.size() - 2], upper.back()}, visible_hull()});
+            steps.push_back(convex_hull::make_step({upper[upper.size() - 2], upper.back()}, visible_hull()));
         } else {
-            steps.push_back({{}, visible_hull()});
+            steps.push_back(convex_hull::make_step({}, visible_hull()));
         }
     }
 
@@ -68,7 +68,7 @@ std::vector<point> hull(std::vector<point> &points) {
     hull.insert(hull.end(), upper.begin(), upper.end());
     hull.insert(hull.end(), lower.begin(), lower.end());
 
-    steps.push_back({{}, convex_hull::closed_hull(hull)});
+    steps.push_back(convex_hull::make_step({}, convex_hull::closed_hull(hull)));
     if (!convex_hull::write_trace("monotone-chain", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }

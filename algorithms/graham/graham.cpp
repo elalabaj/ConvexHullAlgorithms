@@ -35,16 +35,16 @@ vector<point> hull(vector<point> &A){
 
     vector<point> P;
     for(int i=0; i<n; i++){
-        if(P.size()>1) steps.push_back({{P[P.size()-1], A[i]}, P});
+        if(P.size()>1) steps.push_back(convex_hull::make_step({P[P.size()-1], A[i]}, P));
         while(P.size()>1 && cross(P[P.size()-2], P[P.size()-1], A[i]) >= -epislon) {
             P.pop_back();
-            if(P.size()>0) steps.push_back({{P[P.size()-1], A[i]}, P});
+            if(P.size()>0) steps.push_back(convex_hull::make_step({P[P.size()-1], A[i]}, P));
         }
         P.push_back(A[i]);
-        if(P.size()>1) steps.push_back({{P[P.size()-2], P[P.size()-1]}, P});
+        if(P.size()>1) steps.push_back(convex_hull::make_step({P[P.size()-2], P[P.size()-1]}, P));
     }
 
-    steps.push_back({{}, convex_hull::closed_hull(P)});
+    steps.push_back(convex_hull::make_step({}, convex_hull::closed_hull(P)));
 
     if (!convex_hull::write_trace("graham", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
@@ -61,5 +61,5 @@ int main(){
 
     vector<point> P = hull(A);
     cout << P.size() << "\n";
-    // for(auto p:P) cout << p.x <<  "\n" << p.y << "\n"; 
+    // for(auto p:P) cout << p.x <<  "\n" << p.y << "\n";
 }

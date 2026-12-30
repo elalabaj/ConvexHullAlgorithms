@@ -41,10 +41,8 @@ bool operator>=(const Point& a, const Point& b) {
 }
 
 struct Step {
-    std::vector<Point> current_edges;
-    std::vector<Point> hull_edges;
     std::vector<std::vector<Point>> hulls;
-    std::vector<std::vector<Point>> highlighted_edges;
+    std::vector<std::vector<Point>> highlighted_segments;
 };
 
 using point = Point;
@@ -79,6 +77,21 @@ inline std::vector<Point> closed_hull(const std::vector<Point>& hull) {
     return result;
 }
 
+inline Step make_step(
+    const std::vector<Point>& current_edges,
+    const std::vector<Point>& hull_edges
+) {
+    Step step;
+    if (!hull_edges.empty()) step.hulls.push_back(hull_edges);
+    for (std::size_t i = 1; i < current_edges.size(); ++i) {
+        step.highlighted_segments.push_back({
+            current_edges[i - 1],
+            current_edges[i]
+        });
+    }
+    return step;
+}
+
 inline bool write_trace(const std::string& algorithm, const std::vector<Step>& steps) {
     std::filesystem::create_directories("output/traces");
     std::ofstream file("output/traces/" + algorithm + ".json");
@@ -87,21 +100,9 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
     nlohmann::json json = nlohmann::json::array();
     for (const Step& step : steps) {
         nlohmann::json step_json{
-            {"current_edges", nlohmann::json::array()},
-            {"hull_edges", nlohmann::json::array()},
             {"hulls", nlohmann::json::array()},
-            {"highlighted_edges", nlohmann::json::array()}
+            {"highlighted_segments", nlohmann::json::array()}
         };
-        for (const Point& point : step.current_edges) {
-            step_json["current_edges"].push_back(
-                nlohmann::json{{"x", point.x}, {"y", point.y}}
-            );
-        }
-        for (const Point& point : step.hull_edges) {
-            step_json["hull_edges"].push_back(
-                nlohmann::json{{"x", point.x}, {"y", point.y}}
-            );
-        }
         for (const std::vector<Point>& hull : step.hulls) {
             nlohmann::json hull_json = nlohmann::json::array();
             for (const Point& point : hull) {
@@ -109,12 +110,12 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
             }
             step_json["hulls"].push_back(hull_json);
         }
-        for (const std::vector<Point>& edge : step.highlighted_edges) {
-            nlohmann::json edge_json = nlohmann::json::array();
-            for (const Point& point : edge) {
-                edge_json.push_back(nlohmann::json{{"x", point.x}, {"y", point.y}});
+        for (const std::vector<Point>& segment : step.highlighted_segments) {
+            nlohmann::json segment_json = nlohmann::json::array();
+            for (const Point& point : segment) {
+                segment_json.push_back(nlohmann::json{{"x", point.x}, {"y", point.y}});
             }
-            step_json["highlighted_edges"].push_back(edge_json);
+            step_json["highlighted_segments"].push_back(segment_json);
         }
         json.push_back(step_json);
     }

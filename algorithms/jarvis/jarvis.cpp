@@ -28,7 +28,7 @@ vector<point> hull(const vector<point> &A){
         int q = (p + 1) % n;
         for(int r = 0; r < n; r++){
             if(r == p) continue;
-            steps.push_back({{A[p], A[q], A[r]}, P});
+            steps.push_back(convex_hull::make_step({A[p], A[q], A[r]}, P));
             double c = cross(A[p], A[q], A[r]);
             if(c < -epsilon) {
                 q = r;
@@ -37,14 +37,11 @@ vector<point> hull(const vector<point> &A){
             }
         }
 
-        steps.push_back({
-            {A[p], A[q]},
-            P
-        });
+        steps.push_back(convex_hull::make_step({A[p], A[q]}, P));
         p = q;
     } while(p != start);
 
-    steps.push_back({{}, convex_hull::closed_hull(P)});
+    steps.push_back(convex_hull::make_step({}, convex_hull::closed_hull(P)));
 
     if (!convex_hull::write_trace("jarvis", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
