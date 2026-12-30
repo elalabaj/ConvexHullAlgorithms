@@ -64,6 +64,13 @@ make run ALGO=monotone-chain DATA=data/example.in
 make run ALGO=quick-hull DATA=data/example.in
 ```
 
+The divide-and-conquer target is a compile-ready scaffold. Its algorithm body is intentionally unimplemented and `make run ALGO=divide-and-conquer` reports that explicitly:
+
+```bash
+make build
+make run ALGO=divide-and-conquer DATA=data/example.in
+```
+
 ## Create an animation
 
 ```bash
@@ -71,6 +78,12 @@ make animate ALGO=graham DATA=data/example.in
 make animate ALGO=jarvis DATA=data/example.in
 make animate ALGO=monotone-chain DATA=data/example.in
 make animate ALGO=quick-hull DATA=data/example.in
+```
+
+Once the divide-and-conquer implementation writes its trace, the generic animation command will also work:
+
+```bash
+make animate ALGO=divide-and-conquer DATA=data/example.in
 ```
 
 Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/traces/`.

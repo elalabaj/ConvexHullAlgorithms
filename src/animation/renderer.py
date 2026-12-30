@@ -24,7 +24,20 @@ def read_steps(path):
   for step in steps_data:
     curr = [(pt["x"], pt["y"]) for pt in step["current_edges"]]
     hull = [(pt["x"], pt["y"]) for pt in step["hull_edges"]]
-    formatted_steps.append({"current_edges": curr, "hull_edges": hull})
+    hulls = [
+      [(pt["x"], pt["y"]) for pt in hull_data]
+      for hull_data in step.get("hulls", [])
+    ]
+    highlighted = [
+      [(pt["x"], pt["y"]) for pt in edge_data]
+      for edge_data in step.get("highlighted_edges", [])
+    ]
+    formatted_steps.append({
+      "current_edges": curr,
+      "hull_edges": hull,
+      "hulls": hulls,
+      "highlighted_edges": highlighted,
+    })
   return formatted_steps
 
 
@@ -37,6 +50,9 @@ def run_animation(points, steps, output_path):
 
   (line_current,) = ax.plot([], [], color='orange', lw=2, label='Rozpatrywane')
   (line_hull,) = ax.plot([], [], color='green', lw=2, label='Otoczka')
+  hull_lines = []
+  highlight_lines = []
+  hull_colors = ['green', 'purple', 'cyan', 'gold', 'red', 'blue']
 
   # Set axis limits with some padding so they don't jump around
   ax.set_xlim(np.min(pts_arr[:, 0]) - 1, np.max(pts_arr[:, 0]) + 1)
@@ -53,22 +69,46 @@ def run_animation(points, steps, output_path):
   def update(frame):
     state = steps[frame]
 
-    curr = state.get('current_edges', [])
-    if curr:
-      curr_arr = np.array(curr)
-      line_current.set_data(curr_arr[:, 0], curr_arr[:, 1])
-    else:
-      line_current.set_data([], [])
-
-    hull = state.get('hull_edges', [])
-    if hull:
-      hull_arr = np.array(hull)
-      line_hull.set_data(hull_arr[:, 0], hull_arr[:, 1])
-    else:
+    for line in hull_lines:
+      line.remove()
+    hull_lines.clear()
+    hulls = state.get('hulls', [])
+    if hulls:
       line_hull.set_data([], [])
+      for i, hull_data in enumerate(hulls):
+        line, = ax.plot([], [], color=hull_colors[i % len(hull_colors)], lw=2)
+        hull_lines.append(line)
+        hull_arr = np.array(hull_data)
+        line.set_data(hull_arr[:, 0], hull_arr[:, 1])
+    else:
+      hull = state.get('hull_edges', [])
+      if hull:
+        hull_arr = np.array(hull)
+        line_hull.set_data(hull_arr[:, 0], hull_arr[:, 1])
+      else:
+        line_hull.set_data([], [])
+
+    for line in highlight_lines:
+      line.remove()
+    highlight_lines.clear()
+    highlighted = state.get('highlighted_edges', [])
+    if highlighted:
+      line_current.set_data([], [])
+      for edge_data in highlighted:
+        line, = ax.plot([], [], color='orange', lw=3)
+        highlight_lines.append(line)
+        edge_arr = np.array(edge_data)
+        line.set_data(edge_arr[:, 0], edge_arr[:, 1])
+    else:
+      curr = state.get('current_edges', [])
+      if curr:
+        curr_arr = np.array(curr)
+        line_current.set_data(curr_arr[:, 0], curr_arr[:, 1])
+      else:
+        line_current.set_data([], [])
 
     title.set_text(f'Krok {frame + 1}/{len(steps)}')
-    return line_current, line_hull, title
+    return line_current, line_hull, title, *hull_lines, *highlight_lines
 
   # Decrease interval for faster playback (e.g., 50ms = 20 fps)
   ani = animation.FuncAnimation(
@@ -77,7 +117,7 @@ def run_animation(points, steps, output_path):
       frames=len(steps),
       init_func=init,
       interval=50,
-      blit=True,
+      blit=False,
       repeat=False,
   )
 
