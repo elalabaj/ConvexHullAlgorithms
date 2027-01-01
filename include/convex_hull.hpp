@@ -23,6 +23,7 @@ bool operator==(const Point& a, const Point& b) {
 struct Step {
     std::vector<Point> current_edges;
     std::vector<Point> hull_edges;
+    std::vector<std::vector<Point>> mini_hulls{};
 };
 
 using point = Point;
@@ -66,7 +67,8 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
     for (const Step& step : steps) {
         nlohmann::json step_json{
             {"current_edges", nlohmann::json::array()},
-            {"hull_edges", nlohmann::json::array()}
+            {"hull_edges", nlohmann::json::array()},
+            {"mini_hulls", nlohmann::json::array()}
         };
         for (const Point& point : step.current_edges) {
             step_json["current_edges"].push_back(
@@ -78,6 +80,15 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
                 nlohmann::json{{"x", point.x}, {"y", point.y}}
             );
         }
+        for (const auto& mini : step.mini_hulls) {
+            nlohmann::json mini_json = nlohmann::json::array();
+            for (const Point& point : mini) {
+                mini_json.push_back(
+                    nlohmann::json{{"x", point.x}, {"y", point.y}}
+                );
+            }
+            step_json["mini_hulls"].push_back(mini_json);
+        }
         json.push_back(step_json);
     }
     file << json.dump(4);
@@ -85,4 +96,3 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
 }
 
 } // namespace convex_hull
-
