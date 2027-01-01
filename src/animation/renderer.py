@@ -5,6 +5,7 @@ from pathlib import Path
 import matplotlib.animation as animation
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.collections import LineCollection
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -12,8 +13,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 def read_points(path):
   with path.open("r", encoding="utf-8") as f:
-    n = int(f.readline())
-    return [(float(f.readline()), float(f.readline())) for _ in range(n)]
+    tokens = f.read().split()
+  n = int(tokens[0])
+  return [(float(tokens[2 * i + 1]), float(tokens[2 * i + 2])) for i in range(n)]
 
 
 def read_steps(path):
@@ -24,7 +26,10 @@ def read_steps(path):
   for step in steps_data:
     curr = [(pt["x"], pt["y"]) for pt in step["current_edges"]]
     hull = [(pt["x"], pt["y"]) for pt in step["hull_edges"]]
-    formatted_steps.append({"current_edges": curr, "hull_edges": hull})
+    mini = [[(pt["x"], pt["y"]) for pt in polygon]
+            for polygon in step.get("mini_hulls", [])]
+    formatted_steps.append(
+        {"current_edges": curr, "hull_edges": hull, "mini_hulls": mini})
   return formatted_steps
 
 
@@ -35,6 +40,11 @@ def run_animation(points, steps, output_path):
   pts_arr = np.array(points)
   ax.scatter(pts_arr[:, 0], pts_arr[:, 1], color='blue')
 
+  lines_mini = LineCollection([], colors='gray', linewidths=1, alpha=0.7)
+  if any(step['mini_hulls'] for step in steps):
+    lines_mini.set_label('Mini otoczki')
+  ax.add_collection(lines_mini)
+
   (line_current,) = ax.plot([], [], color='orange', lw=2, label='Rozpatrywane')
   (line_hull,) = ax.plot([], [], color='green', lw=2, label='Otoczka')
 
@@ -43,15 +53,18 @@ def run_animation(points, steps, output_path):
   ax.set_ylim(np.min(pts_arr[:, 1]) - 1, np.max(pts_arr[:, 1]) + 1)
 
   title = ax.set_title('')
+  ax.legend(loc='upper right')
 
   def init():
     line_current.set_data([], [])
     line_hull.set_data([], [])
+    lines_mini.set_segments([])
     title.set_text('')
-    return line_current, line_hull, title
+    return lines_mini, line_current, line_hull, title
 
   def update(frame):
     state = steps[frame]
+    lines_mini.set_segments(state['mini_hulls'])
 
     curr = state.get('current_edges', [])
     if curr:
@@ -68,7 +81,7 @@ def run_animation(points, steps, output_path):
       line_hull.set_data([], [])
 
     title.set_text(f'Krok {frame + 1}/{len(steps)}')
-    return line_current, line_hull, title
+    return lines_mini, line_current, line_hull, title
 
   # Decrease interval for faster playback (e.g., 50ms = 20 fps)
   ani = animation.FuncAnimation(
