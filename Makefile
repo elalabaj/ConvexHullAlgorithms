@@ -4,7 +4,7 @@ PYTHON := python3
 
 DATA := data/a.in
 ALGO := graham
-ALGORITHMS := graham jarvis monotone-chain quick-hull chan
+ALGORITHMS := graham jarvis monotone-chain quick-hull chan incremental
 
 .PHONY: generate generate-no-draw build run animate help
 
@@ -35,6 +35,10 @@ output/bin/quick-hull: algorithms/quick-hull/quick-hull.cpp include/convex_hull.
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 output/bin/chan: algorithms/chan/chan.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/bin/incremental: algorithms/incremental/incremental.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 
