@@ -93,6 +93,104 @@ make animate ALGO=divide-and-conquer DATA=data/example.in
 
 Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/traces/`.
 
+## Benchmarks
+
+Build benchmark binaries with tracing disabled:
+
+```bash
+make benchmark-build
+```
+
+Benchmark binaries are written to `output/benchmark-bin/`. They do not construct animation steps or write JSON traces.
+
+Run the default matrix:
+
+```bash
+python3 benchmarks/run_benchmarks.py
+```
+
+The default run uses:
+
+- All seven algorithms
+- A/B/C/D datasets
+- Sizes `100`, `250`, and `500`
+- 5 repetitions per case
+- 60-second timeout per run
+- Seed `12345`
+- Output `benchmarks/results/benchmarks.csv`
+
+Run a smaller test:
+
+```bash
+python3 benchmarks/run_benchmarks.py \
+  --algorithms graham,monotone-chain,divide-and-conquer \
+  --datasets a,b,c,d \
+  --sizes 100,250 \
+  --repetitions 3 \
+  --timeout 20 \
+  --output /tmp/test-benchmarks.csv
+```
+
+Run one algorithm on one dataset:
+
+```bash
+python3 benchmarks/run_benchmarks.py \
+  --algorithms divide-and-conquer \
+  --datasets a \
+  --sizes 100,250,500 \
+  --repetitions 5 \
+  --timeout 60 \
+  --output /tmp/dc-a.csv
+```
+
+Run the complexity-aware larger matrix:
+
+```bash
+python3 benchmarks/run_benchmarks.py --large
+```
+
+The `--large` matrix includes shared sizes `100`, `250`, and `500`, then adds larger sizes only for algorithms/datasets where that is reasonable. Current divide-and-conquer remains at the shared sizes because its tangent search is brute-force.
+
+Run custom larger sizes:
+
+```bash
+python3 benchmarks/run_benchmarks.py \
+  --algorithms graham,monotone-chain,chan \
+  --datasets a,b,c,d \
+  --sizes 1000,5000,10000 \
+  --repetitions 3 \
+  --timeout 60 \
+  --output /tmp/fast-large.csv
+```
+
+Harness options:
+
+| Option | Description |
+| --- | --- |
+| `--algorithms` | Comma-separated algorithm names. |
+| `--datasets` | Comma-separated datasets: `a,b,c,d`. |
+| `--sizes` | Comma-separated exact point counts. |
+| `--large` | Use the complexity-aware larger-size matrix. |
+| `--repetitions` | Measured runs per case. Default: `5`. |
+| `--timeout` | Hard timeout in seconds per run. Default: `60`. |
+| `--seed` | Base random seed. Default: `12345`. |
+| `--output` | CSV destination. Default: `benchmarks/results/benchmarks.csv`. |
+
+CSV columns:
+
+- `algorithm`
+- `dataset`
+- `n`
+- `seed`
+- `repetitions`
+- `median_seconds`
+- `min_seconds`
+- `max_seconds`
+- `correct`
+- `error`
+
+The harness generates exact-size A/B/C/D datasets in memory, runs each benchmark binary, validates the returned hull against a monotone-chain reference, records median/min/max runtime, and writes CSV results.
+
 ## Example animations
 
 ### Graham Scan

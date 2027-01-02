@@ -55,10 +55,10 @@ vector<point> hull(vector<point> &P){
     vector<Step> steps;
 
     Log log_upper = [&](vector<point> edges){
-        steps.push_back({edges, current_hull(upper, lower)});
+        TRACE_PUSH(steps, {edges, current_hull(upper, lower)});
     };
     Log log_lower = [&](vector<point> edges){
-        steps.push_back({negated(edges), current_hull(upper, lower)});
+        TRACE_PUSH(steps, {negated(edges), current_hull(upper, lower)});
     };
 
     for (point p : P) {
@@ -76,7 +76,7 @@ vector<point> hull(vector<point> &P){
         H.pop_back();
     }
 
-    steps.push_back({{}, convex_hull::closed_hull(H)});
+    TRACE_PUSH(steps, {{}, convex_hull::closed_hull(H)});
     if (!convex_hull::write_trace("incremental", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }

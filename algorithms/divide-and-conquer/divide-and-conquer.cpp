@@ -154,7 +154,7 @@ std::vector<point> merge_hulls(
             recursion_depth + 1
         };
     }
-    steps.push_back(convex_hull::make_depth_step(
+    TRACE_PUSH(steps, convex_hull::make_depth_step(
         visible_hulls,
         visible_depths,
         {
@@ -278,7 +278,7 @@ std::vector<point> merge_hulls(
     }
 #endif
     merged = normalized;
-    steps.push_back(convex_hull::make_depth_step(
+    TRACE_PUSH(steps, convex_hull::make_depth_step(
         {convex_hull::closed_hull(merged)},
         {recursion_depth},
         {},
@@ -305,7 +305,7 @@ std::vector<point> find_hull(
         std::vector<point> base(points.begin() + begin, points.begin() + end);
         std::vector<point> result = monotone_chain(base);
         descendants.push_back({result, recursion_depth});
-        steps.push_back(convex_hull::make_depth_step(
+        TRACE_PUSH(steps, convex_hull::make_depth_step(
             {convex_hull::closed_hull(result)},
             {recursion_depth},
             {},
@@ -325,7 +325,7 @@ std::vector<point> find_hull(
             ? std::vector<point>{minimum}
             : std::vector<point>{minimum, maximum};
         descendants.push_back({result, recursion_depth});
-        steps.push_back(convex_hull::make_depth_step(
+        TRACE_PUSH(steps, convex_hull::make_depth_step(
             {convex_hull::closed_hull(result)},
             {recursion_depth},
             {},

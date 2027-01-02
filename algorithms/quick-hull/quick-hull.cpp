@@ -51,8 +51,8 @@ void find_hull(
             farthest = p;
         }
     }
-    steps.push_back(convex_hull::make_step({a, b}, ordered_visible_hull(discovered)));
-    steps.push_back(convex_hull::make_step({a, farthest, b}, ordered_visible_hull(discovered)));
+    TRACE_PUSH(steps, convex_hull::make_step({a, b}, ordered_visible_hull(discovered)));
+    TRACE_PUSH(steps, convex_hull::make_step({a, farthest, b}, ordered_visible_hull(discovered)));
 
     std::vector<point> left, right;
     for (const auto& p : points) {
@@ -68,7 +68,7 @@ void find_hull(
         }
     }
     if (!already_discovered) discovered.push_back(farthest);
-    steps.push_back(convex_hull::make_step({a, farthest, b}, ordered_visible_hull(discovered)));
+    TRACE_PUSH(steps, convex_hull::make_step({a, farthest, b}, ordered_visible_hull(discovered)));
 
     find_hull(left, a, farthest, hull, discovered, steps);
     hull.push_back(farthest);
@@ -79,7 +79,7 @@ std::vector<point> hull(const std::vector<point>& points) {
     std::vector<Step> steps;
     int n = points.size();
     if (n < 3) {
-        steps.push_back(convex_hull::make_step({}, convex_hull::closed_hull(points)));
+        TRACE_PUSH(steps, convex_hull::make_step({}, convex_hull::closed_hull(points)));
         if (!convex_hull::write_trace("quick-hull", steps)) {
             std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
         }
@@ -98,7 +98,7 @@ std::vector<point> hull(const std::vector<point>& points) {
         }
     }
     std::vector<point> discovered = {leftmost, rightmost};
-    steps.push_back(convex_hull::make_step({leftmost, rightmost}, ordered_visible_hull(discovered)));
+    TRACE_PUSH(steps, convex_hull::make_step({leftmost, rightmost}, ordered_visible_hull(discovered)));
 
     std::vector<point> above, below;
     for (const auto& p : points) {
@@ -122,7 +122,7 @@ std::vector<point> hull(const std::vector<point>& points) {
     hull.insert(hull.end(), upper.begin(), upper.end());
     hull.insert(hull.end(), lower.begin(), lower.end());
 
-    steps.push_back(convex_hull::make_step({}, convex_hull::closed_hull(hull)));
+    TRACE_PUSH(steps, convex_hull::make_step({}, convex_hull::closed_hull(hull)));
     if (!convex_hull::write_trace("quick-hull", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }
@@ -134,6 +134,11 @@ int main() {
     std::vector<point> points = convex_hull::read_points(std::cin);
     std::vector<point> hull_points = hull(points);
     std::cout << hull_points.size() << std::endl;
+#ifdef BENCHMARK
+    for (const point& p : hull_points) {
+        std::cout << p.x << " " << p.y << std::endl;
+    }
+#endif
 
     return 0;
 }

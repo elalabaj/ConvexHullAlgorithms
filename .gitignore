@@ -12,11 +12,13 @@ venv/
 
 # Compiled algorithm binaries
 output/bin/
+output/benchmark-bin/
 
 # Generated datasets and rendered output
 data/
 output/traces/
 output/images/
+benchmarks/results/
 
 # Editor and OS files
 .vscode/

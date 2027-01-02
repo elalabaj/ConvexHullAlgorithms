@@ -9,6 +9,12 @@
 
 namespace convex_hull {
 
+#ifdef BENCHMARK
+#define TRACE_PUSH(container, ...) ((void)0)
+#else
+#define TRACE_PUSH(container, ...) (container).push_back(__VA_ARGS__)
+#endif
+
 inline constexpr double EPSILON = 0.000000000000001;
 
 struct Point {
@@ -117,6 +123,11 @@ inline Step make_depth_step(
 }
 
 inline bool write_trace(const std::string& algorithm, const std::vector<Step>& steps) {
+#ifdef BENCHMARK
+    (void)algorithm;
+    (void)steps;
+    return true;
+#else
     std::filesystem::create_directories("output/traces");
     std::ofstream file("output/traces/" + algorithm + ".json");
     if (!file.is_open()) return false;
@@ -184,6 +195,7 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
     }
     file << json.dump(4);
     return true;
+#endif
 }
 
 } // namespace convex_hull
