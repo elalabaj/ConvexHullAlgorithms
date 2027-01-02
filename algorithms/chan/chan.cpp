@@ -62,7 +62,7 @@ point tangent(const vector<point> &V, point p){
 
     if(isBest(0)) return V[0];
     int a = 0, b = n;
-    while(true){
+    while(b - a > 1){
         int c = (a+b)/2;
         if(isBest(c)) return V[c];
         bool upA = beats(a+1, a), upC = beats(c+1, c);
@@ -72,6 +72,10 @@ point tangent(const vector<point> &V, point p){
         if(left) b = c;
         else a = c;
     }
+    point best = V[a % n];
+    for(int i=a+n-2; i<=a+n+3; i++)
+        if(better(p, V[i % n], best)) best = V[i % n];
+    return best;
 }
 
 pair<bool, vector<point>> ConditionalHull(const vector<point> &P, int h, vector<Step> &steps){

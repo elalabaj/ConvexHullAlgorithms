@@ -86,6 +86,7 @@ vector<point> hull(vector<point> &P){
 int main(){
     vector<point> P = convex_hull::read_points(cin);
     vector<point> H = hull(P);
+    
     cout << H.size() << "\n";
     for(auto p : H) cout << p.x << " " << p.y << "\n";
 }
