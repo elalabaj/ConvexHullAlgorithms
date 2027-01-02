@@ -132,40 +132,6 @@ std::vector<point> merge_hulls(
     if (left.empty()) return right;
     if (right.empty()) return left;
 
-    if (left.size() < 3 || right.size() < 3) {
-        std::vector<point> all = left;
-        all.insert(all.end(), right.begin(), right.end());
-        std::vector<point> result = monotone_chain(all);
-        std::vector<std::vector<point>> visible_hulls;
-        std::vector<int> visible_depths;
-        if (recursion_depth == 1) {
-            for (const DescendantHull& descendant : descendants) {
-                visible_hulls.push_back(convex_hull::closed_hull(descendant.hull));
-                visible_depths.push_back(descendant.depth);
-            }
-        } else {
-            visible_hulls.push_back(convex_hull::closed_hull(left));
-            visible_hulls.push_back(convex_hull::closed_hull(right));
-            visible_depths = {
-                recursion_depth + 1,
-                recursion_depth + 1
-            };
-        }
-        steps.push_back(convex_hull::make_depth_step(
-            visible_hulls,
-            visible_depths,
-            {},
-            recursion_depth
-        ));
-        steps.push_back(convex_hull::make_depth_step(
-            {convex_hull::closed_hull(result)},
-            {recursion_depth},
-            {},
-            recursion_depth
-        ));
-        return result;
-    }
-
     auto upper = tangent(left, right, true);
     auto lower = tangent(left, right, false);
     int upper_left = upper.first;
@@ -393,13 +359,151 @@ std::vector<point> find_hull(
         right_descendants.begin(),
         right_descendants.end()
     );
-    return merge_hulls(
+    std::vector<point> result = merge_hulls(
         left,
         right,
         steps,
         recursion_depth,
         descendants
     );
+    descendants.clear();
+    descendants.push_back({result, recursion_depth});
+    return result;
+}
+
+std::vector<Step> batch_steps(const std::vector<Step>& steps) {
+    int max_depth = 0;
+    for (const Step& step : steps) {
+        for (int depth : step.hull_depths) {
+            max_depth = std::max(max_depth, depth);
+        }
+    }
+
+    std::vector<Step> batched;
+    std::vector<std::vector<point>> base_hulls;
+    std::vector<int> base_depths;
+    for (const Step& step : steps) {
+        if (step.recursion_depth == max_depth &&
+            step.hulls.size() == 1 &&
+            step.highlighted_segments.empty()) {
+            base_hulls.push_back(step.hulls[0]);
+            base_depths.push_back(max_depth);
+        }
+    }
+    if (!base_hulls.empty()) {
+        batched.push_back(convex_hull::make_depth_step(
+            base_hulls,
+            base_depths,
+            {},
+            max_depth
+        ));
+    }
+
+    for (int merge_depth = max_depth - 1; merge_depth >= 1; --merge_depth) {
+        std::vector<std::vector<point>> merge_hulls_visible;
+        std::vector<int> merge_depths;
+        std::vector<std::vector<point>> tangents;
+        std::vector<std::vector<point>> result_hulls;
+        std::vector<int> result_depths;
+
+        for (const Step& step : steps) {
+            if (step.recursion_depth != merge_depth) continue;
+#ifdef DEBUG_BATCH
+            std::cerr << "BATCH depth " << merge_depth
+                      << " hulls " << step.hulls.size()
+                      << " segments " << step.highlighted_segments.size()
+                      << "\n";
+#endif
+            if (step.hulls.size() > 1) {
+                merge_hulls_visible.insert(
+                    merge_hulls_visible.end(),
+                    step.hulls.begin(),
+                    step.hulls.end()
+                );
+                merge_depths.insert(
+                    merge_depths.end(),
+                    step.hull_depths.begin(),
+                    step.hull_depths.end()
+                );
+                tangents.insert(
+                    tangents.end(),
+                    step.highlighted_segments.begin(),
+                    step.highlighted_segments.end()
+                );
+            } else if (
+                step.hulls.size() == 1 &&
+                step.highlighted_segments.empty()
+            ) {
+                result_hulls.push_back(step.hulls[0]);
+                result_depths.push_back(merge_depth);
+            }
+        }
+
+        if (!merge_hulls_visible.empty()) {
+            batched.push_back(convex_hull::make_depth_step(
+                merge_hulls_visible,
+                merge_depths,
+                tangents,
+                merge_depth
+            ));
+        }
+        if (!result_hulls.empty()) {
+            batched.push_back(convex_hull::make_depth_step(
+                result_hulls,
+                result_depths,
+                {},
+                merge_depth
+            ));
+        }
+    }
+
+    std::vector<std::vector<point>> root_hulls;
+    std::vector<int> root_depths;
+    std::vector<std::vector<point>> root_tangents;
+    for (const Step& step : steps) {
+        if (step.recursion_depth == 0 &&
+            step.hulls.size() == 2 &&
+            !step.highlighted_segments.empty()) {
+            root_hulls.insert(
+                root_hulls.end(),
+                step.hulls.begin(),
+                step.hulls.end()
+            );
+            root_depths.insert(
+                root_depths.end(),
+                step.hull_depths.begin(),
+                step.hull_depths.end()
+            );
+            root_tangents.insert(
+                root_tangents.end(),
+                step.highlighted_segments.begin(),
+                step.highlighted_segments.end()
+            );
+        }
+    }
+    if (!root_hulls.empty()) {
+        batched.push_back(convex_hull::make_depth_step(
+            root_hulls,
+            root_depths,
+            root_tangents,
+            0
+        ));
+    }
+
+    for (auto it = steps.rbegin(); it != steps.rend(); ++it) {
+        if (it->recursion_depth == 0 &&
+            it->hulls.size() == 1 &&
+            it->highlighted_segments.empty()) {
+            batched.push_back(convex_hull::make_depth_step(
+                it->hulls,
+                {0},
+                {},
+                0
+            ));
+            break;
+        }
+    }
+    return batched;
 }
 
 std::vector<point> hull(const std::vector<point>& input) {
@@ -426,13 +530,8 @@ std::vector<point> hull(const std::vector<point>& input) {
         0,
         descendants
     );
-    steps.push_back(convex_hull::make_depth_step(
-        {convex_hull::closed_hull(result)},
-        {0},
-        {},
-        0
-    ));
-    if (!convex_hull::write_trace("divide-and-conquer", steps)) {
+    std::vector<Step> batched = batch_steps(steps);
+    if (!convex_hull::write_trace("divide-and-conquer", batched)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }
     return result;
