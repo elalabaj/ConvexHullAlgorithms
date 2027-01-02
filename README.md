@@ -149,7 +149,11 @@ Run the complexity-aware larger matrix:
 python3 benchmarks/run_benchmarks.py --large
 ```
 
-The `--large` matrix includes shared sizes `100`, `250`, and `500`, then adds larger sizes only for algorithms/datasets where that is reasonable. Current divide-and-conquer remains at the shared sizes because its tangent search is brute-force.
+The `--large` matrix includes shared sizes `100`, `250`, and `500`, then adds `1000`, `5000`, `10000`, `50000`, `100000`, and `500000` for fast algorithms/datasets. Divide-and-conquer now uses linear tangent search and is included in the fast larger-size tier.
+
+Jarvis B remains capped at `1000` because every circle point is a hull vertex, making it `O(n²)`. QuickHull B remains capped at `1000` because circle datasets can trigger worst-case behavior. Incremental remains at `1000/5000` for A/C/D and `1000` for B.
+
+If a run times out, the harness records `error=timeout` and stops larger sizes for that algorithm/dataset. It continues with other algorithm/dataset combinations.
 
 Run custom larger sizes:
 
@@ -157,7 +161,7 @@ Run custom larger sizes:
 python3 benchmarks/run_benchmarks.py \
   --algorithms graham,monotone-chain,chan \
   --datasets a,b,c,d \
-  --sizes 1000,5000,10000 \
+  --sizes 1000,5000,10000,50000,100000,500000 \
   --repetitions 3 \
   --timeout 60 \
   --output /tmp/fast-large.csv

@@ -27,30 +27,31 @@ ALGORITHMS = [
 
 DATASETS = ["a", "b", "c", "d"]
 SHARED_SIZES = [100, 250, 500]
+EXTENDED_SIZES = [1000, 5000, 10000, 50000, 100000, 500000]
 
 LARGE_SIZES = {
-    "graham": [1000, 5000, 10000],
+    "graham": EXTENDED_SIZES,
     "jarvis": {
-        "a": [1000, 5000],
+        "a": EXTENDED_SIZES,
         "b": [1000],
-        "c": [1000, 5000],
-        "d": [1000, 5000],
+        "c": EXTENDED_SIZES,
+        "d": EXTENDED_SIZES,
     },
-    "monotone-chain": [1000, 5000, 10000],
+    "monotone-chain": EXTENDED_SIZES,
     "quick-hull": {
-        "a": [1000, 5000],
+        "a": EXTENDED_SIZES,
         "b": [1000],
-        "c": [1000, 5000],
-        "d": [1000, 5000],
+        "c": EXTENDED_SIZES,
+        "d": EXTENDED_SIZES,
     },
-    "chan": [1000, 5000, 10000],
+    "chan": EXTENDED_SIZES,
     "incremental": {
         "a": [1000, 5000],
         "b": [1000],
         "c": [1000, 5000],
         "d": [1000, 5000],
     },
-    "divide-and-conquer": [],
+    "divide-and-conquer": EXTENDED_SIZES,
 }
 
 
@@ -308,6 +309,14 @@ def main():
                     size,
                     row["median_seconds"] if row["correct"] else row["error"],
                 )
+                if row["error"] == "timeout":
+                    print(
+                        "timeout;",
+                        algorithm,
+                        dataset,
+                        "stopping larger sizes for this dataset",
+                    )
+                    break
 
     write_csv(rows, output_path)
     print(f"Saved: {output_path}")
