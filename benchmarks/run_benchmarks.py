@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -45,12 +46,7 @@ LARGE_SIZES = {
         "d": EXTENDED_SIZES,
     },
     "chan": EXTENDED_SIZES,
-    "incremental": {
-        "a": [1000, 5000],
-        "b": [1000],
-        "c": [1000, 5000],
-        "d": [1000, 5000],
-    },
+    "incremental": EXTENDED_SIZES,
     "divide-and-conquer": EXTENDED_SIZES,
 }
 
@@ -88,11 +84,8 @@ def generate_dataset(dataset, size, seed):
     if dataset == "a":
         return [(rng.uniform(-100, 100), rng.uniform(-100, 100)) for _ in range(size)]
     if dataset == "b":
-        return [
-            (10 * math.cos(rng.uniform(0, 2 * math.pi)),
-             10 * math.sin(rng.uniform(0, 2 * math.pi)))
-            for _ in range(size)
-        ]
+        angles = (rng.uniform(0, 2 * math.pi) for _ in range(size))
+        return [(10 * math.cos(t), 10 * math.sin(t)) for t in angles]
     if dataset == "c":
         return [rectangle_point(rng) for _ in range(size)]
     if dataset == "d":
@@ -143,23 +136,44 @@ def parse_hull(stdout):
     return points
 
 
-def validate_hull(output, reference, tolerance=1e-4):
-    if len(output) != len(reference):
-        return False
-    unmatched = list(reference)
-    for point in output:
-        match = next(
-            (
-                i for i, candidate in enumerate(unmatched)
-                if abs(point[0] - candidate[0]) <= tolerance
-                and abs(point[1] - candidate[1]) <= tolerance
-            ),
-            None,
-        )
-        if match is None:
+def segment_distance(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = dx * dx + dy * dy
+    t = 0.0
+    if length > 0:
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def all_near_boundary(points, hull, tolerance):
+    """Czy kazdy punkt lezy najwyzej `tolerance` od brzegu wypuklego `hull`."""
+    if not hull:
+        return not points
+    cx = sum(p[0] for p in hull) / len(hull)
+    cy = sum(p[1] for p in hull) / len(hull)
+
+    def angle(p):
+        return math.atan2(p[1] - cy, p[0] - cx)
+
+    ring = sorted(hull, key=angle)
+    angles = [angle(p) for p in ring]
+    size = len(ring)
+    for p in points:
+        i = bisect.bisect_left(angles, angle(p))
+        near = range(i - 3, i + 3) if size > 6 else range(size)
+        if not any(
+            segment_distance(p, ring[j % size], ring[(j + 1) % size]) <= tolerance
+            for j in near
+        ):
             return False
-        unmatched.pop(match)
     return True
+
+
+def validate_hull(output, reference, tolerance=1e-4):
+    # Nie porownujemy liczby wierzcholkow: przy prawie wspolliniowych punktach
+    # zalezy ona od EPSILON i kolejnosci dzialan w algorytmie.
+    return (all_near_boundary(output, reference, tolerance)
+            and all_near_boundary(reference, reference_hull(output), tolerance))
 
 
 def sizes_for(algorithm, dataset, large):
@@ -198,7 +212,7 @@ def benchmark(algorithm, dataset, size, repetitions, timeout, seed):
 
     points = generate_dataset(dataset, size, seed)
     data = dataset_text(points)
-    reference = set(reference_hull(points))
+    reference = reference_hull(points)
     times = []
     errors = []
 
@@ -208,7 +222,7 @@ def benchmark(algorithm, dataset, size, repetitions, timeout, seed):
             errors.append(error)
             break
         try:
-            output = set(parse_hull(stdout))
+            output = parse_hull(stdout)
         except ValueError as exc:
             errors.append(str(exc))
             break
