@@ -12,6 +12,11 @@ using convex_hull::Step;
 using convex_hull::cross;
 using convex_hull::point;
 
+struct DescendantHull {
+    std::vector<point> hull;
+    int depth;
+};
+
 bool point_less(const point& a, const point& b) {
     return a.x < b.x || (a.x == b.x && a.y < b.y);
 }
@@ -112,7 +117,9 @@ std::pair<int, int> tangent(
 std::vector<point> merge_hulls(
     const std::vector<point>& left,
     const std::vector<point>& right,
-    std::vector<Step>& steps
+    std::vector<Step>& steps,
+    int recursion_depth,
+    const std::vector<DescendantHull>& descendants
 ) {
 #ifdef DEBUG_MERGE
     if (left.size() + right.size() >= 2) {
@@ -129,11 +136,33 @@ std::vector<point> merge_hulls(
         std::vector<point> all = left;
         all.insert(all.end(), right.begin(), right.end());
         std::vector<point> result = monotone_chain(all);
-        Step step;
-        step.hulls.push_back(convex_hull::closed_hull(left));
-        step.hulls.push_back(convex_hull::closed_hull(right));
-        steps.push_back(step);
-        steps.push_back({{convex_hull::closed_hull(result)}, {}});
+        std::vector<std::vector<point>> visible_hulls;
+        std::vector<int> visible_depths;
+        if (recursion_depth == 1) {
+            for (const DescendantHull& descendant : descendants) {
+                visible_hulls.push_back(convex_hull::closed_hull(descendant.hull));
+                visible_depths.push_back(descendant.depth);
+            }
+        } else {
+            visible_hulls.push_back(convex_hull::closed_hull(left));
+            visible_hulls.push_back(convex_hull::closed_hull(right));
+            visible_depths = {
+                recursion_depth + 1,
+                recursion_depth + 1
+            };
+        }
+        steps.push_back(convex_hull::make_depth_step(
+            visible_hulls,
+            visible_depths,
+            {},
+            recursion_depth
+        ));
+        steps.push_back(convex_hull::make_depth_step(
+            {convex_hull::closed_hull(result)},
+            {recursion_depth},
+            {},
+            recursion_depth
+        ));
         return result;
     }
 
@@ -144,18 +173,30 @@ std::vector<point> merge_hulls(
     int lower_left = lower.first;
     int lower_right = lower.second;
 
-    Step merge_step;
-    merge_step.hulls.push_back(convex_hull::closed_hull(left));
-    merge_step.hulls.push_back(convex_hull::closed_hull(right));
-    merge_step.highlighted_segments.push_back({
-        left[upper_left],
-        right[upper_right]
-    });
-    merge_step.highlighted_segments.push_back({
-        left[lower_left],
-        right[lower_right]
-    });
-    steps.push_back(merge_step);
+    std::vector<std::vector<point>> visible_hulls;
+    std::vector<int> visible_depths;
+    if (recursion_depth == 1) {
+        for (const DescendantHull& descendant : descendants) {
+            visible_hulls.push_back(convex_hull::closed_hull(descendant.hull));
+            visible_depths.push_back(descendant.depth);
+        }
+    } else {
+        visible_hulls.push_back(convex_hull::closed_hull(left));
+        visible_hulls.push_back(convex_hull::closed_hull(right));
+        visible_depths = {
+            recursion_depth + 1,
+            recursion_depth + 1
+        };
+    }
+    steps.push_back(convex_hull::make_depth_step(
+        visible_hulls,
+        visible_depths,
+        {
+            {left[upper_left], right[upper_right]},
+            {left[lower_left], right[lower_right]}
+        },
+        recursion_depth
+    ));
 
     std::vector<point> merged;
     merged.push_back(left[upper_left]);
@@ -271,7 +312,12 @@ std::vector<point> merge_hulls(
     }
 #endif
     merged = normalized;
-    steps.push_back({{convex_hull::closed_hull(merged)}, {}});
+    steps.push_back(convex_hull::make_depth_step(
+        {convex_hull::closed_hull(merged)},
+        {recursion_depth},
+        {},
+        recursion_depth
+    ));
 #ifdef DEBUG_MERGE
     if (left.size() + right.size() >= 2) {
         std::cerr << "RESULT " << merged.size() << "\n";
@@ -284,13 +330,21 @@ std::vector<point> find_hull(
     const std::vector<point>& points,
     int begin,
     int end,
-    std::vector<Step>& steps
+    std::vector<Step>& steps,
+    int recursion_depth,
+    std::vector<DescendantHull>& descendants
 ) {
     int size = end - begin;
     if (size <= 3) {
         std::vector<point> base(points.begin() + begin, points.begin() + end);
         std::vector<point> result = monotone_chain(base);
-        steps.push_back({{convex_hull::closed_hull(result)}, {}});
+        descendants.push_back({result, recursion_depth});
+        steps.push_back(convex_hull::make_depth_step(
+            {convex_hull::closed_hull(result)},
+            {recursion_depth},
+            {},
+            recursion_depth
+        ));
         return result;
     }
 
@@ -304,14 +358,48 @@ std::vector<point> find_hull(
         std::vector<point> result = minimum == maximum
             ? std::vector<point>{minimum}
             : std::vector<point>{minimum, maximum};
-        steps.push_back({{convex_hull::closed_hull(result)}, {}});
+        descendants.push_back({result, recursion_depth});
+        steps.push_back(convex_hull::make_depth_step(
+            {convex_hull::closed_hull(result)},
+            {recursion_depth},
+            {},
+            recursion_depth
+        ));
         return result;
     }
 
     int mid = begin + size / 2;
-    std::vector<point> left = find_hull(points, begin, mid, steps);
-    std::vector<point> right = find_hull(points, mid, end, steps);
-    return merge_hulls(left, right, steps);
+    std::vector<DescendantHull> left_descendants;
+    std::vector<DescendantHull> right_descendants;
+    std::vector<point> left = find_hull(
+        points,
+        begin,
+        mid,
+        steps,
+        recursion_depth + 1,
+        left_descendants
+    );
+    std::vector<point> right = find_hull(
+        points,
+        mid,
+        end,
+        steps,
+        recursion_depth + 1,
+        right_descendants
+    );
+    descendants = left_descendants;
+    descendants.insert(
+        descendants.end(),
+        right_descendants.begin(),
+        right_descendants.end()
+    );
+    return merge_hulls(
+        left,
+        right,
+        steps,
+        recursion_depth,
+        descendants
+    );
 }
 
 std::vector<point> hull(const std::vector<point>& input) {
@@ -329,13 +417,21 @@ std::vector<point> hull(const std::vector<point>& input) {
         return {};
     }
 
+    std::vector<DescendantHull> descendants;
     std::vector<point> result = find_hull(
         points,
         0,
         static_cast<int>(points.size()),
-        steps
+        steps,
+        0,
+        descendants
     );
-    steps.push_back({{convex_hull::closed_hull(result)}, {}});
+    steps.push_back(convex_hull::make_depth_step(
+        {convex_hull::closed_hull(result)},
+        {0},
+        {},
+        0
+    ));
     if (!convex_hull::write_trace("divide-and-conquer", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }

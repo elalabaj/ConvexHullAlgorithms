@@ -30,9 +30,13 @@ def read_steps(path):
       [(pt["x"], pt["y"]) for pt in edge_data]
       for edge_data in step.get("highlighted_segments", [])
     ]
+    hull_depths = step.get("hull_depths", [0] * len(hulls))
     formatted_steps.append({
       "hulls": hulls,
       "highlighted_segments": highlighted,
+      "hull_depths": hull_depths,
+      "recursion_depth": step.get("recursion_depth", 0),
+      "keep_depth_hulls": step.get("keep_depth_hulls", False),
     })
   return formatted_steps
 
@@ -46,7 +50,7 @@ def run_animation(points, steps, output_path):
 
   hull_lines = []
   highlight_lines = []
-  hull_colors = ['green', 'purple', 'cyan', 'gold', 'red', 'blue']
+  persistent_hulls = {}
 
   # Set axis limits with some padding so they don't jump around
   ax.set_xlim(np.min(pts_arr[:, 0]) - 1, np.max(pts_arr[:, 0]) + 1)
@@ -60,13 +64,29 @@ def run_animation(points, steps, output_path):
 
   def update(frame):
     state = steps[frame]
+    current_hulls = state.get('hulls', [])
+    current_depths = state.get('hull_depths', [0] * len(current_hulls))
+    keep_depth_hulls = state.get('keep_depth_hulls', False)
+
+    if keep_depth_hulls:
+      for hull, depth in zip(current_hulls, current_depths):
+        persistent_hulls.setdefault(depth, [])
+        if hull not in persistent_hulls[depth]:
+          persistent_hulls[depth].append(hull)
+      recursion_depth = state.get('recursion_depth', 0)
+      if state.get('highlighted_segments', []):
+        visible_hulls = current_hulls + persistent_hulls.get(recursion_depth, [])
+      else:
+        visible_hulls = persistent_hulls.get(recursion_depth, [])
+    else:
+      persistent_hulls.clear()
+      visible_hulls = current_hulls
 
     for line in hull_lines:
       line.remove()
     hull_lines.clear()
-    hulls = state.get('hulls', [])
-    for i, hull_data in enumerate(hulls):
-      line, = ax.plot([], [], color=hull_colors[i % len(hull_colors)], lw=2)
+    for hull_data in visible_hulls:
+      line, = ax.plot([], [], color='green', lw=2)
       hull_lines.append(line)
       hull_arr = np.array(hull_data)
       line.set_data(hull_arr[:, 0], hull_arr[:, 1])
@@ -98,7 +118,7 @@ def run_animation(points, steps, output_path):
   # Save with a higher FPS (e.g., 10 or 15 instead of 2)
   print('Saving animation...')
   output_path.parent.mkdir(parents=True, exist_ok=True)
-  ani.save(output_path, writer='pillow', fps=15)
+  ani.save(output_path, writer='pillow', fps=5)
   print(f'Saved: {output_path}')
 
   plt.show()

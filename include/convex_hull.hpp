@@ -43,6 +43,9 @@ bool operator>=(const Point& a, const Point& b) {
 struct Step {
     std::vector<std::vector<Point>> hulls;
     std::vector<std::vector<Point>> highlighted_segments;
+    std::vector<int> hull_depths;
+    int recursion_depth = 0;
+    bool keep_depth_hulls = false;
 };
 
 using point = Point;
@@ -82,13 +85,31 @@ inline Step make_step(
     const std::vector<Point>& hull_edges
 ) {
     Step step;
-    if (!hull_edges.empty()) step.hulls.push_back(hull_edges);
+    if (!hull_edges.empty()) {
+        step.hulls.push_back(hull_edges);
+        step.hull_depths.push_back(0);
+    }
     for (std::size_t i = 1; i < current_edges.size(); ++i) {
         step.highlighted_segments.push_back({
             current_edges[i - 1],
             current_edges[i]
         });
     }
+    return step;
+}
+
+inline Step make_depth_step(
+    const std::vector<std::vector<Point>>& hulls,
+    const std::vector<int>& hull_depths,
+    const std::vector<std::vector<Point>>& highlighted_segments,
+    int recursion_depth
+) {
+    Step step;
+    step.hulls = hulls;
+    step.hull_depths = hull_depths;
+    step.highlighted_segments = highlighted_segments;
+    step.recursion_depth = recursion_depth;
+    step.keep_depth_hulls = true;
     return step;
 }
 
@@ -101,7 +122,10 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
     for (const Step& step : steps) {
         nlohmann::json step_json{
             {"hulls", nlohmann::json::array()},
-            {"highlighted_segments", nlohmann::json::array()}
+            {"highlighted_segments", nlohmann::json::array()},
+            {"hull_depths", nlohmann::json::array()},
+            {"recursion_depth", step.recursion_depth},
+            {"keep_depth_hulls", step.keep_depth_hulls}
         };
         for (const std::vector<Point>& hull : step.hulls) {
             nlohmann::json hull_json = nlohmann::json::array();
@@ -116,6 +140,9 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
                 segment_json.push_back(nlohmann::json{{"x", point.x}, {"y", point.y}});
             }
             step_json["highlighted_segments"].push_back(segment_json);
+        }
+        for (int depth : step.hull_depths) {
+            step_json["hull_depths"].push_back(depth);
         }
         json.push_back(step_json);
     }
