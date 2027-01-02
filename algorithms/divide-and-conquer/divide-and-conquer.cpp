@@ -88,30 +88,63 @@ std::pair<int, int> tangent(
     const std::vector<point>& right,
     bool upper
 ) {
-    for (int i = 0; i < static_cast<int>(left.size()); ++i) {
-        for (int j = 0; j < static_cast<int>(right.size()); ++j) {
-            bool support = true;
-            for (const point& p : left) {
-                double turn = cross(left[i], right[j], p);
-                if ((upper && turn > EPSILON) ||
-                    (!upper && turn < -EPSILON)) {
-                    support = false;
-                    break;
-                }
+    int n = static_cast<int>(left.size());
+    int m = static_cast<int>(right.size());
+    int i = rightmost_index(left, upper);
+    int j = leftmost_index(right, upper);
+
+    auto dist2 = [](const point& a, const point& b) {
+        double dx = a.x - b.x;
+        double dy = a.y - b.y;
+        return dx * dx + dy * dy;
+    };
+
+    auto should_advance = [&](
+        const point& a,
+        const point& b,
+        const point& candidate,
+        const point& current,
+        const point& anchor
+    ) {
+        double turn = cross(a, b, candidate);
+        if ((upper && turn > EPSILON) || (!upper && turn < -EPSILON)) {
+            return true;
+        }
+        return std::fabs(turn) <= EPSILON &&
+               dist2(candidate, anchor) > dist2(current, anchor);
+    };
+
+    int left_steps = 0;
+    int right_steps = 0;
+    bool moved = true;
+    while (moved) {
+        moved = false;
+        while (left_steps + 1 < n) {
+            int next_i = upper
+                ? (i + 1) % n
+                : (i - 1 + n) % n;
+            if (should_advance(left[i], right[j], left[next_i], left[i], right[j])) {
+                i = next_i;
+                ++left_steps;
+                moved = true;
+            } else {
+                break;
             }
-            if (!support) continue;
-            for (const point& p : right) {
-                double turn = cross(left[i], right[j], p);
-                if ((upper && turn > EPSILON) ||
-                    (!upper && turn < -EPSILON)) {
-                    support = false;
-                    break;
-                }
+        }
+        while (right_steps + 1 < m) {
+            int next_j = upper
+                ? (j - 1 + m) % m
+                : (j + 1) % m;
+            if (should_advance(left[i], right[j], right[next_j], right[j], left[i])) {
+                j = next_j;
+                ++right_steps;
+                moved = true;
+            } else {
+                break;
             }
-            if (support) return {i, j};
         }
     }
-    return {0, 0};
+    return {i, j};
 }
 
 std::vector<point> merge_hulls(
