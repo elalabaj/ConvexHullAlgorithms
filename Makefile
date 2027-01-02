@@ -6,7 +6,7 @@ DATA := data/a.in
 ALGO := graham
 ALGORITHMS := graham jarvis monotone-chain quick-hull chan incremental divide-and-conquer
 
-.PHONY: generate generate-no-draw build run animate help
+.PHONY: generate generate-no-draw build benchmark-build run animate help
 
 generate:
 	$(PYTHON) gen.py
@@ -17,6 +17,10 @@ generate-no-draw:
 build:
 	mkdir -p output/bin
 	$(MAKE) $(addprefix output/bin/,$(ALGORITHMS))
+
+benchmark-build:
+	mkdir -p output/benchmark-bin
+	$(MAKE) $(addprefix output/benchmark-bin/,$(ALGORITHMS)) CXXFLAGS="$(CXXFLAGS) -DBENCHMARK"
 
 output/bin/graham: algorithms/graham/graham.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
@@ -44,6 +48,34 @@ output/bin/incremental: algorithms/incremental/incremental.cpp include/convex_hu
 
 output/bin/divide-and-conquer: algorithms/divide-and-conquer/divide-and-conquer.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/graham: algorithms/graham/graham.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/jarvis: algorithms/jarvis/jarvis.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/monotone-chain: algorithms/monotone-chain/monotone-chain.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/quick-hull: algorithms/quick-hull/quick-hull.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/chan: algorithms/chan/chan.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/incremental: algorithms/incremental/incremental.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/benchmark-bin/divide-and-conquer: algorithms/divide-and-conquer/divide-and-conquer.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/benchmark-bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 run: output/bin/$(ALGO)

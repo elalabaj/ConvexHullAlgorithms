@@ -34,16 +34,16 @@ vector<point> conv(vector<point> &A, vector<Step> &steps){
 
     vector<point> P;
     for(int i=0; i<n; i++){
-        if(P.size()>1) steps.push_back({{P[P.size()-1], A[i]}, P});
+        if(P.size()>1) TRACE_PUSH(steps, {{P[P.size()-1], A[i]}, P});
         while(P.size()>1 && cross(P[P.size()-2], P[P.size()-1], A[i]) <= epislon) {
             P.pop_back();
-            if(P.size()>0) steps.push_back({{P[P.size()-1], A[i]}, P});
+            if(P.size()>0) TRACE_PUSH(steps, {{P[P.size()-1], A[i]}, P});
         }
         P.push_back(A[i]);
-        if(P.size()>1) steps.push_back({{P[P.size()-2], P[P.size()-1]}, P});
+        if(P.size()>1) TRACE_PUSH(steps, {{P[P.size()-2], P[P.size()-1]}, P});
     }
 
-    steps.push_back({{}, convex_hull::closed_hull(P)});
+    TRACE_PUSH(steps, {{}, convex_hull::closed_hull(P)});
 
     return P;
 }
@@ -62,7 +62,7 @@ point tangent(const vector<point> &V, point p){
 
     if(isBest(0)) return V[0];
     int a = 0, b = n;
-    while(true){
+    while(b - a > 1){
         int c = (a+b)/2;
         if(isBest(c)) return V[c];
         bool upA = beats(a+1, a), upC = beats(c+1, c);
@@ -72,6 +72,10 @@ point tangent(const vector<point> &V, point p){
         if(left) b = c;
         else a = c;
     }
+    point best = V[a % n];
+    for(int i=a+n-2; i<=a+n+3; i++)
+        if(better(p, V[i % n], best)) best = V[i % n];
+    return best;
 }
 
 pair<bool, vector<point>> ConditionalHull(const vector<point> &P, int h, vector<Step> &steps){
@@ -105,7 +109,7 @@ pair<bool, vector<point>> ConditionalHull(const vector<point> &P, int h, vector<
             point t = tangent(H[j], p);
             if(t == p) continue;
 
-            steps.push_back({{p, t}, vector<point>(V.begin()+1, V.end()), mini});
+            TRACE_PUSH(steps, {{p, t}, vector<point>(V.begin()+1, V.end()), mini});
             if(!found || better(p, t, best)){
                 best = t;
                 found = true;
@@ -113,7 +117,7 @@ pair<bool, vector<point>> ConditionalHull(const vector<point> &P, int h, vector<
         }
         if(!found) return {true, {p}};
 
-        steps.push_back({{p, best}, vector<point>(V.begin()+1, V.end()), mini});
+        TRACE_PUSH(steps, {{p, best}, vector<point>(V.begin()+1, V.end()), mini});
         if(best == V[1]){
             vector<point> W;
             for(int i=1; i<V.size(); i++) W.push_back(V[i]);
@@ -139,7 +143,9 @@ vector<point> hull(const vector<point> &P){
         V = ch.second;
     }
 
+#ifndef BENCHMARK
     steps.push_back({{}, convex_hull::closed_hull(V), steps.back().mini_hulls});
+#endif
     if (!convex_hull::write_trace("chan", steps)) {
         std::cerr << "Nie udało się otworzyć pliku do zapisu!" << std::endl;
     }
