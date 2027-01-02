@@ -4,7 +4,7 @@ PYTHON := python3
 
 DATA := data/a.in
 ALGO := graham
-ALGORITHMS := graham jarvis monotone-chain quick-hull divide-and-conquer
+ALGORITHMS := graham jarvis monotone-chain quick-hull chan incremental divide-and-conquer
 
 .PHONY: generate generate-no-draw build run animate help
 
@@ -31,6 +31,14 @@ output/bin/monotone-chain: algorithms/monotone-chain/monotone-chain.cpp include/
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 output/bin/quick-hull: algorithms/quick-hull/quick-hull.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/bin/chan: algorithms/chan/chan.cpp include/convex_hull.hpp include/json.hpp
+	mkdir -p output/bin
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+output/bin/incremental: algorithms/incremental/incremental.cpp include/convex_hull.hpp include/json.hpp
 	mkdir -p output/bin
 	$(CXX) $(CXXFLAGS) $< -o $@
 

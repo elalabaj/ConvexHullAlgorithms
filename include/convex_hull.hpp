@@ -41,6 +41,9 @@ bool operator>=(const Point& a, const Point& b) {
 }
 
 struct Step {
+    std::vector<Point> current_edges;
+    std::vector<Point> hull_edges;
+    std::vector<std::vector<Point>> mini_hulls{};
     std::vector<std::vector<Point>> hulls;
     std::vector<std::vector<Point>> highlighted_segments;
     std::vector<int> hull_depths;
@@ -120,13 +123,46 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
 
     nlohmann::json json = nlohmann::json::array();
     for (const Step& step : steps) {
-        nlohmann::json step_json{
+        bool legacy_schema =
+            !step.current_edges.empty() ||
+            !step.hull_edges.empty() ||
+            !step.mini_hulls.empty();
+        nlohmann::json step_json = legacy_schema
+            ? nlohmann::json{
+                {"current_edges", nlohmann::json::array()},
+                {"hull_edges", nlohmann::json::array()},
+                {"mini_hulls", nlohmann::json::array()}
+            }
+            : nlohmann::json{
             {"hulls", nlohmann::json::array()},
             {"highlighted_segments", nlohmann::json::array()},
             {"hull_depths", nlohmann::json::array()},
             {"recursion_depth", step.recursion_depth},
             {"keep_depth_hulls", step.keep_depth_hulls}
         };
+        if (legacy_schema) {
+            for (const Point& point : step.current_edges) {
+                step_json["current_edges"].push_back(
+                    nlohmann::json{{"x", point.x}, {"y", point.y}}
+                );
+            }
+            for (const Point& point : step.hull_edges) {
+                step_json["hull_edges"].push_back(
+                    nlohmann::json{{"x", point.x}, {"y", point.y}}
+                );
+            }
+            for (const auto& mini : step.mini_hulls) {
+                nlohmann::json mini_json = nlohmann::json::array();
+                for (const Point& point : mini) {
+                    mini_json.push_back(
+                        nlohmann::json{{"x", point.x}, {"y", point.y}}
+                    );
+                }
+                step_json["mini_hulls"].push_back(mini_json);
+            }
+            json.push_back(step_json);
+            continue;
+        }
         for (const std::vector<Point>& hull : step.hulls) {
             nlohmann::json hull_json = nlohmann::json::array();
             for (const Point& point : hull) {
@@ -151,4 +187,3 @@ inline bool write_trace(const std::string& algorithm, const std::vector<Step>& s
 }
 
 } // namespace convex_hull
-
