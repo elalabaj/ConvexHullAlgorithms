@@ -56,18 +56,26 @@ python3 src/animation/renderer.py \
 
 ## Build and run
 
+Registered algorithms:
+
+| Algorithm | Makefile name |
+| --- | --- |
+| Graham Scan | `graham` |
+| Jarvis March | `jarvis` |
+| Monotone Chain | `monotone-chain` |
+| Quick Hull | `quick-hull` |
+| Chan's Algorithm | `chan` |
+| Incremental Convex Hull | `incremental` |
+| Divide and Conquer | `divide-and-conquer` |
+
 ```bash
 make build
 make run ALGO=graham DATA=data/example.in
 make run ALGO=jarvis DATA=data/example.in
 make run ALGO=monotone-chain DATA=data/example.in
 make run ALGO=quick-hull DATA=data/example.in
-```
-
-The divide-and-conquer target is a compile-ready scaffold. Its algorithm body is intentionally unimplemented and `make run ALGO=divide-and-conquer` reports that explicitly:
-
-```bash
-make build
+make run ALGO=chan DATA=data/example.in
+make run ALGO=incremental DATA=data/example.in
 make run ALGO=divide-and-conquer DATA=data/example.in
 ```
 
@@ -78,11 +86,8 @@ make animate ALGO=graham DATA=data/example.in
 make animate ALGO=jarvis DATA=data/example.in
 make animate ALGO=monotone-chain DATA=data/example.in
 make animate ALGO=quick-hull DATA=data/example.in
-```
-
-Once the divide-and-conquer implementation writes its trace, the generic animation command will also work:
-
-```bash
+make animate ALGO=chan DATA=data/example.in
+make animate ALGO=incremental DATA=data/example.in
 make animate ALGO=divide-and-conquer DATA=data/example.in
 ```
 
@@ -105,6 +110,18 @@ Animations are saved in `output/gifs/`. Algorithm traces are saved in `output/tr
 ### Quick Hull
 
 ![Quick Hull example](output/gifs/quick-hull.gif)
+
+### Chan's Algorithm
+
+![Chan's Algorithm example](output/gifs/chan.gif)
+
+### Incremental Convex Hull
+
+![Incremental Convex Hull example](output/gifs/incremental.gif)
+
+### Divide and Conquer
+
+![Divide and Conquer example](output/gifs/divide-and-conquer.gif)
 
 ## Shared code
 
